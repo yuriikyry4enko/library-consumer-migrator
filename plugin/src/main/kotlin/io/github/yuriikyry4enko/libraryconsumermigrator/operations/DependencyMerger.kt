@@ -19,11 +19,11 @@ class DependencyMerger(
      * Merges dependencies from the submodule's libs.versions.toml to the root catalog.
      * Cleans up the submodule's version catalog after merging.
      */
-    fun mergeDependencies(submoduleName: String) {
+    fun mergeDependencies(versionCatalogSource: String, versionCatalogTarget: String) {
         logger.lifecycle("Merging dependencies to root libs.versions.toml...")
 
-        val exampleLibsFile = project.rootDir.resolve("$submoduleName/gradle/libs.versions.toml")
-        val rootLibsFile = project.rootDir.resolve("gradle/libs.versions.toml")
+        val exampleLibsFile = project.rootDir.resolve(versionCatalogSource)
+        val rootLibsFile    = project.rootDir.resolve(versionCatalogTarget)
 
         if (!exampleLibsFile.exists() || !rootLibsFile.exists()) {
             logger.lifecycle("  Version catalog not found, skipping merge")
@@ -33,7 +33,7 @@ class DependencyMerger(
         val mergeResult = tomlParser.mergeCatalogs(
             sourceFile = exampleLibsFile,
             targetFile = rootLibsFile,
-            sourceName = submoduleName
+            sourceName = versionCatalogSource
         )
 
         if (mergeResult.hasChanges) {

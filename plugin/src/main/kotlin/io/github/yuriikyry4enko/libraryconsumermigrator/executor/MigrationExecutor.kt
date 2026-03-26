@@ -14,31 +14,34 @@ class MigrationExecutor(
     private val project: Project,
     private val logger: Logger
 ) {
-    private val gitOperations =
-        GitOperations(project, logger)
-    private val fileOperations =
-        FileOperations(project, logger)
-    private val dependencyMerger =
-        DependencyMerger(project, logger)
-    private val projectUpdater =
-        ProjectUpdater(project, logger)
+    private val gitOperations    = GitOperations(project, logger)
+    private val fileOperations   = FileOperations(project, logger)
+    private val dependencyMerger = DependencyMerger(project, logger)
+    private val projectUpdater   = ProjectUpdater(project, logger)
 
     /**
-     * Executes the full migration process.
-     *
-     * @param submodulePath Git repository URL or path
-     * @param submoduleName Name of the submodule directory
-     * @param branch Optional Git branch to checkout
-     * @return Result indicating success or failure
+     * @param submodulePath      Git repository URL or path. Null if localProjectPath is set.
+     * @param submoduleName      Name of the submodule directory
+     * @param branch             Optional Git branch. Ignored if localProjectPath is set.
+     * @param localProjectPath   Absolute path to a local project. If set, Git ops are skipped.
+     * @param versionCatalogSource  Relative path (from rootDir) to the submodule's version catalog
+     * @param versionCatalogTarget  Relative path (from rootDir) to the root version catalog
      */
     fun execute(
-        submodulePath: String,
+        submodulePath: String?,
         submoduleName: String,
-        branch: String?
+        branch: String?,
+        localProjectPath: String?,
+        versionCatalogSource: String,
+        versionCatalogTarget: String
     ): Result<Unit> = runCatching {
-        gitOperations.addSubmodule(submodulePath, submoduleName, branch)
+        if (localProjectPath != null) {
+            gitOperations.linkLocalProject(localProjectPath, submoduleName)
+        } else {
+            gitOperations.addSubmodule(submodulePath!!, submoduleName, branch)
+        }
         fileOperations.removeStandaloneFiles(submoduleName)
-        dependencyMerger.mergeDependencies(submoduleName)
+        dependencyMerger.mergeDependencies(versionCatalogSource, versionCatalogTarget)
         projectUpdater.updateProjectFiles(submoduleName)
     }
 }
