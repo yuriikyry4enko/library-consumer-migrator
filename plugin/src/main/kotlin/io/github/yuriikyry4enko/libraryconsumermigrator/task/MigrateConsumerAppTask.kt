@@ -12,41 +12,48 @@ import org.gradle.api.tasks.TaskAction
  */
 abstract class MigrateConsumerAppTask : DefaultTask() {
 
-    @get:Internal
-    internal val extension: LibraryConsumerMigratorExtension
-        get() = project.extensions.getByType(LibraryConsumerMigratorExtension::class.java)
-
-
     @TaskAction
     fun migrate() {
         val extension = project.extensions.getByType(LibraryConsumerMigratorExtension::class.java)
 
+        val localProjectPath = extension.localProjectPath.orNull
         val path = extension.submodulePath.orNull
-            ?: throw GradleException(
+
+        if (localProjectPath == null && path == null) {
+            throw GradleException(
                 """
-                |Property 'submodulePath' is required.
+                |Either 'submodulePath' or 'localProjectPath' is required.
                 |
                 |Configure it in build.gradle.kts:
                 |  libraryConsumerMigrator {
                 |      submodulePath.set("https://github.com/user/repo.git")
+                |      // or
+                |      localProjectPath.set("/Users/me/projects/my-app")
                 |  }
                 |
                 |Or via command line:
                 |  ./gradlew migrateConsumerApp -PsubmodulePath=<git-url>
+                |  ./gradlew migrateConsumerApp -PlocalProjectPath=<local-path>
                 """.trimMargin()
             )
+        }
 
-        val name = extension.submoduleName.get()
-        val branch = extension.branch.orNull
+        val name                 = extension.submoduleName.get()
+        val branch               = extension.branch.orNull
+        val versionCatalogSource = extension.versionCatalogSource.get()
+        val versionCatalogTarget = extension.versionCatalogTarget.get()
 
         logger.lifecycle("Importing example application as test submodule...")
 
         val executor = MigrationExecutor(project, logger)
 
         val result = executor.execute(
-            submodulePath = path,
-            submoduleName = name,
-            branch = branch
+            submodulePath        = path,
+            submoduleName        = name,
+            branch               = branch,
+            localProjectPath     = localProjectPath,
+            versionCatalogSource = versionCatalogSource,
+            versionCatalogTarget = versionCatalogTarget
         )
 
         result.fold(
@@ -54,8 +61,7 @@ abstract class MigrateConsumerAppTask : DefaultTask() {
             onFailure = { error ->
                 throw GradleException(
                     "Migration failed: ${error.message}\n" +
-                            "Submodule path: $path\n" +
-                            "Submodule name: $name",
+                        "Submodule name: $name",
                     error
                 )
             }

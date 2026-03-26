@@ -24,22 +24,34 @@ class LibraryConsumerMigratorPlugin : Plugin<Project> {
         extension.submodulePath.convention(
             project.providers.gradleProperty(PROPERTY_SUBMODULE_PATH)
         )
-
         extension.submoduleName.convention(
             project.providers.gradleProperty(PROPERTY_SUBMODULE_NAME)
         )
-
         extension.branch.convention(
             project.providers.gradleProperty(PROPERTY_BRANCH)
+        )
+        extension.localProjectPath.convention(
+            project.providers.gradleProperty(PROPERTY_LOCAL_PROJECT_PATH)
+        )
+        extension.versionCatalogSource.convention(
+            project.providers.gradleProperty(PROPERTY_VERSION_CATALOG_SOURCE)
+                .orElse(extension.submoduleName.map { "$it/gradle/libs.versions.toml" })
+        )
+        extension.versionCatalogTarget.convention(
+            project.providers.gradleProperty(PROPERTY_VERSION_CATALOG_TARGET)
+                .orElse("gradle/libs.versions.toml")
         )
 
         project.tasks.register(TASK_NAME, MigrateConsumerAppTask::class.java) { task ->
             task.group = TASK_GROUP
             task.description = TASK_DESCRIPTION
 
-            task.inputs.property("submodulePath", extension.submodulePath)
+            task.inputs.property("submodulePath", extension.submodulePath).optional(true)
             task.inputs.property("submoduleName", extension.submoduleName)
             task.inputs.property("branch", extension.branch).optional(true)
+            task.inputs.property("localProjectPath", extension.localProjectPath).optional(true)
+            task.inputs.property("versionCatalogSource", extension.versionCatalogSource)
+            task.inputs.property("versionCatalogTarget", extension.versionCatalogTarget)
         }
     }
 
@@ -47,10 +59,14 @@ class LibraryConsumerMigratorPlugin : Plugin<Project> {
         private const val EXTENSION_NAME = "libraryConsumerMigrator"
         private const val TASK_NAME = "migrateConsumerApp"
         private const val TASK_GROUP = "setup"
-        private const val TASK_DESCRIPTION = "Import example application project as a submodule for testing with library modules"
+        private const val TASK_DESCRIPTION =
+            "Import example application project as a submodule for testing with library modules"
 
         private const val PROPERTY_SUBMODULE_PATH = "submodulePath"
         private const val PROPERTY_SUBMODULE_NAME = "submoduleName"
         private const val PROPERTY_BRANCH = "branch"
+        private const val PROPERTY_LOCAL_PROJECT_PATH = "localProjectPath"
+        private const val PROPERTY_VERSION_CATALOG_SOURCE = "versionCatalogSource"
+        private const val PROPERTY_VERSION_CATALOG_TARGET = "versionCatalogTarget"
     }
 }
