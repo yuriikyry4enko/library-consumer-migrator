@@ -21,13 +21,27 @@ class GitOperations(
         val submoduleDir = project.rootDir.resolve(submoduleName)
 
         when {
-            submoduleDir.existsWithContent() -> {
-                updateExistingSubmodule(submoduleDir, submoduleName, branch)
-            }
-            else -> {
-                createNewSubmodule(submodulePath, submoduleName, branch, submoduleDir)
-            }
+            submoduleDir.existsWithContent() -> updateExistingSubmodule(submoduleDir, submoduleName, branch)
+            else -> createNewSubmodule(submodulePath, submoduleName, branch, submoduleDir)
         }
+    }
+
+    fun linkLocalProject(localProjectPath: String, submoduleName: String) {
+        val source = File(localProjectPath)
+        require(source.exists() && source.isDirectory) {
+            "Local project path does not exist or is not a directory: $localProjectPath"
+        }
+
+        val target = project.rootDir.resolve(submoduleName)
+        logger.lifecycle("Linking local project from $localProjectPath...")
+
+        if (target.exists()) {
+            logger.lifecycle("  Directory already exists, skipping link")
+            return
+        }
+
+        java.nio.file.Files.createSymbolicLink(target.toPath(), source.toPath())
+        logger.lifecycle("  Linked as $submoduleName")
     }
 
     private fun updateExistingSubmodule(
@@ -86,7 +100,7 @@ class GitOperations(
         }
 
         val updateResult = executeGit(
-            listOf("submodule", "update", "--init", "--recursive", submoduleName)
+            listOf("submodule", "update", "--init", "--recursive", "--remote", submoduleName)
         )
 
         if (updateResult.exitCode != 0) {
@@ -128,7 +142,6 @@ class GitOperations(
                 logger.lifecycle("  Downloaded $fileCount items")
 
                 addToGitmodules(submodulePath, submoduleName, branch)
-
                 registerAsSubmodule(submoduleDir, submodulePath)
             } else {
                 throw RuntimeException("Clone succeeded but directory is empty")
@@ -204,8 +217,6 @@ class GitOperations(
                 add("-b")
                 add(it)
             }
-            add("--depth")
-            add("1")
             add(path)
             add(name)
         }
@@ -239,7 +250,6 @@ class GitOperations(
         if (error.isNotBlank() && exitCode != 0) {
             logger.debug("  Error: $error")
         }
-
         return GitResult(exitCode, output, error)
     }
 

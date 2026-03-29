@@ -60,7 +60,7 @@ testing {
 }
 
 group = "io.github.yuriikyry4enko"
-version = "0.0.1-alpha"
+version = "0.1.1-alpha"
 
 gradlePlugin {
     website = "https://github.com/yuriikyry4enko/library-consumer-migrator"
@@ -98,7 +98,7 @@ publishing {
         create<MavenPublication>("pluginMaven") {
             groupId = "io.github.yuriikyry4enko"
             artifactId = "library-consumer-migrator"
-            version = "0.0.1-alpha"
+            version = "0.1.1-alpha"
         }
     }
     repositories {
